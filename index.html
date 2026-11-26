@@ -1085,6 +1085,7 @@ const bankOpen=()=>!isWeekend()&&S.time>=540&&S.time<930;
 const mktF=()=>1+.04*((S.mkt&&S.mkt.moodDays>0)?S.mkt.mood:0);
 const scFresh=()=>({fuel:5,tire:14,maint:12});
 const scOK=()=>!!S.scooter&&(!S.sc||S.sc.fuel>0);
+const coRate=()=>[.30,.28,.25,.22,.20,.15][Math.min(S.rank,5)];
 const psMul=()=>[0,0,1,1.4,1.8,2.4][Math.min(S.rank,5)]||1;
 const SUPPLY=[{t:'賣豆漿的阿姨塞給你一杯熱豆漿 🥛',n:1},{t:'便當店老闆娘笑著遞來一顆茶葉蛋 🥚',n:1},{t:'路邊攤阿伯請你吃一碗愛玉冰 🍧',n:2},{t:'雜貨店阿嬤硬塞一瓶蠻牛給你：「年輕人要顧身體！」⚡',n:2},{t:'路過的小朋友分你一顆糖果 🍬',n:1}];
 const DNAME='一二三四五六日';
@@ -1376,11 +1377,12 @@ function finishAct(){
     const f=psFit(C),pb=Math.round(500*psMul());S.money+=pb;S.week+=pb;S.total+=pb;
     if(P.units>0&&Math.random()<f.ch){
       const price=clamp(Math.round(C.budget*rnd(.85,1)/10)*10,P.lo,P.hi),comm=Math.round(price*20*(P.boost?1.5:1)*psMul());
-      S.money+=comm;S.week+=comm;S.total+=comm;S.deals++;S.rep+=3;P.units--;addFame('newtown',8);S.psd=(S.psd||0)+1;
+      const cut=Math.round(comm*coRate()),net=comm-cut;
+      S.money+=net;S.week+=comm;S.total+=net;S.deals++;S.rep+=3;P.units--;addFame('newtown',8);S.psd=(S.psd||0)+1;
       S.customers=S.customers.filter(c=>c.id!==C.id);
       S.msg=`${C.name}買了「${P.name}」！🏗️`;gong();confetti();
       openM(`<div class="big">🏗️</div><h3>預售屋成交！</h3><p>${C.name}買下「${P.name}」一戶，總價 ${price} 萬</p>
-        <ul class="events"><li>🚗 帶看獎金 +${fmt(pb)} 元</li><li>💰 代銷成交獎金 +${fmt(comm)} 元${P.boost?'（本週加碼 1.5 倍）':''}</li><li>⭐ 口碑上升</li><li>🏢 「${P.name}」剩下 ${P.units} 戶</li></ul>
+        <ul class="events"><li>🚗 帶看獎金 +${fmt(pb)} 元</li><li>💰 代銷成交獎金 ${fmt(comm)} 元${P.boost?'（本週加碼 1.5 倍）':''}</li><li>🏢 公司抽成 −${fmt(cut)} 元（${Math.round(coRate()*100)}%）</li><li>👛 你實拿 +${fmt(net)} 元</li><li>⭐ 口碑上升</li><li>🏢 「${P.name}」剩下 ${P.units} 戶</li></ul>
         <button class="btn" data-a="close">太好了！</button>`);
       render();return;
     }
@@ -1665,14 +1667,15 @@ function upd(){}
 function deal(L,r){
   const wasG=guiding();
   const price=Math.round(V.ask*r),comm=Math.round(price*30*(L.excl?1.2:1)),kn=known(L),hd=hidden(L),gain=kn.length?8:2;
-  S.money+=comm;S.week+=comm;S.total+=comm;S.deals++;S.rep+=gain;addFame(L.d,10);S.dd[L.d]=(S.dd[L.d]||0)+1;if(L.flaws.some(f=>f==='凶宅'||f==='海砂屋'))S.fd=(S.fd||0)+1;
+  const cut=Math.round(comm*coRate()),net=comm-cut;
+  S.money+=net;S.week+=comm;S.total+=net;S.deals++;S.rep+=gain;addFame(L.d,10);S.dd[L.d]=(S.dd[L.d]||0)+1;if(L.flaws.some(f=>f==='凶宅'||f==='海砂屋'))S.fd=(S.fd||0)+1;
   const cu=S.customers.find(c=>c.id===V.cid);
   S.customers=S.customers.filter(c=>c.id!==V.cid);
   S.listings=S.listings.filter(x=>x.id!==L.id);
-  const lines=[`🎉 成交！「${L.name}」賣了 ${price} 萬`,`💰 獎金 +${fmt(comm)} 元${L.excl?'（專任約多兩成）':`（搶在${L.rivalName}之前賣掉了！）`}`,`⭐ 口碑上升${kn.length?'（誠實告知問題，客人很感謝你）':''}`];
+  const lines=[`🎉 成交！「${L.name}」賣了 ${price} 萬`,`💰 成交獎金 ${fmt(comm)} 元${L.excl?'（專任約多兩成）':`（搶在${L.rivalName}之前賣掉了！）`}`,`🏢 公司抽成 −${fmt(cut)} 元（${Math.round(coRate()*100)}%，交給老蕭的幸福房屋）`,`👛 你實拿 +${fmt(net)} 元`,`⭐ 口碑上升${kn.length?'（誠實告知問題，客人很感謝你）':''}`];
   if(hd.length){
-    if(Math.random()<Math.min(.85,.45+.2*hd.length)){S.money-=comm;S.week-=comm;S.total-=comm;S.rep-=20;
-      lines.push(`😱 過了幾天，買方發現這間有${hd.join('、')}的問題！<br>找上門要求賠償，獎金全部賠掉，⭐ 口碑大跌`)}
+    if(Math.random()<Math.min(.85,.45+.2*hd.length)){S.money-=net;S.week-=comm;S.total-=net;S.rep-=20;
+      lines.push(`😱 過了幾天，買方發現這間有${hd.join('、')}的問題！<br>找上門要求賠償，實拿的獎金全部賠掉，⭐ 口碑大跌`)}
     else lines.push('😅 好險，買方暫時還沒發現房子的問題…');
   }else if(V.joke&&Math.random()<.25){S.rep-=8;lines.push('😒 買方住進去後，覺得你當初講話不老實，⭐ 口碑下降')}
   if(cu&&cu.vip==='chen'){
@@ -1906,9 +1909,9 @@ function endDay(){
     if(lv>=3){const el=S.listings.filter(l=>!l.excl&&!hidden(l).length&&!(l.insp));
       if(el.length&&S.customers.length&&Math.random()<.3){
         const L=pick(el),C=S.customers.splice(Math.floor(Math.random()*S.customers.length),1)[0];
-        const price=Math.round(askPrice(L)*rnd(.93,.99)),comm=Math.round(price*30*.5);
-        S.listings=S.listings.filter(x=>x.id!==L.id);S.money+=comm;S.week+=comm;S.total+=comm;S.deals++;S.rep+=2;addFame(L.d,6);S.dd[L.d]=(S.dd[L.d]||0)+1;
-        ev.push(`👶 小新幫你把一般約的「${L.name}」賣給了${C.name}，成交 ${price} 萬！帶新人的分潤 +${fmt(comm)} 元，⭐ 口碑上升`)}
+        const price=Math.round(askPrice(L)*rnd(.93,.99));
+        S.listings=S.listings.filter(x=>x.id!==L.id);S.deals++;S.rep+=2;addFame(L.d,6);S.dd[L.d]=(S.dd[L.d]||0)+1;
+        ev.push(`👶 小新幫你把一般約的「${L.name}」賣給了${C.name}，成交 ${price} 萬！這是新人自己簽的案子，獎金算小新和公司的，你不抽成，⭐ 口碑上升`)}
       else if(S.listings.some(l=>!l.excl&&hidden(l).length)&&Math.random()<.15)ev.push('👶 小新看了你的物件，皺著眉說：「學長，這間好像有問題，我不敢亂賣，你先查一下吧」')}
     if(lv>=3&&Math.random()<.2){S.money+=600;S.week+=600;S.total+=600;ev.push('👶 小新自己談成一筆小案子，公司發了 600 元輔導獎金給你')}
     else if(lv===0&&Rk.taught&&S.day-Rk.taught>=4&&Math.random()<.3){ev.push('👶 小新有點迷惘地問：「學長，今天可以教我嗎？」（點店裡左邊的小新，可以教他做事）')}}
@@ -2035,7 +2038,7 @@ function pickEnding(){
   if(fd>=3&&fd/tot>=.3)return'ghost';
   if(psd>=3&&psd/tot>=.3)return'presale';
   if(top&&dd[top]>=4&&dd[top]/tot>=.4&&(top==='old'||top==='river'||top==='newtown'))return top;
-  const rich=S.total>=800000;
+  const rich=S.total>=600000;
   if(S.rep>=80)return rich?'topshop':'cozy';
   if(S.rep>=60)return rich?'steady':'small';
   return rich?'news':'empty';
@@ -2803,6 +2806,7 @@ function initScene(){
     add(B(1.5,.07,.35,.02),0xb07548,0,.5,.18,bg);
     add(new THREE.CylinderGeometry(.03,.03,2.3,6),0x6d7686,1.4,1.15,-.1,bg);
     const bp=new THREE.Mesh(new THREE.PlaneGeometry(.5,.5),new THREE.MeshStandardMaterial({map:textTex('公車','#2F6FB5','#FFFFFF',128,128),roughness:.6,side:THREE.DoubleSide}));bp.position.set(1.4,2.2,-.1);bg.add(bp);}
+  const carList=[];sc.userData.cars=carList;
   const car=(x,z,ry,c)=>{const cg=new THREE.Group();cg.position.set(x,0,z);cg.rotation.y=ry;sc.add(cg);
     outline(add(B(1.15,.36,.6,.1),c,0,.34,0,cg),1.05);
     outline(add(B(.62,.3,.54,.1),0xdcebf2,-.08,.62,0,cg),1.05);
@@ -2811,7 +2815,8 @@ function initScene(){
     [-.2,.2].forEach(hz=>add(new THREE.SphereGeometry(.05,8,6),0xe0574b,-.58,.36,hz,cg))};
   [[-9,-11.5,0,0xe8463a],[8,-8.5,Math.PI,0x3a8fd9],[-8,8.5,Math.PI,0xf4efe6],[10,11.5,0,0xf2c230],[21,-11.5,0,0x6cc98a],
    [1.45,-3,-Math.PI/2,0x8a96a6],[-1.45,4.5,Math.PI/2,0xffa3c4],[-17.45,-2.5,Math.PI/2,0x3a3f4b],[17.45,3.5,-Math.PI/2,0xf28c38]]
-    .forEach(([x,z,ry,c])=>car(x,z,ry,c));
+    .concat([[-23,-11.5,0,0x9b7ede],[17,-8.5,Math.PI,0x2fb5a8],[-4,11.5,0,0xe57ba1],[24,8.5,Math.PI,0xd9824b],[-1.45,-13,Math.PI/2,0x4a6fa5],[1.45,12,-Math.PI/2,0xc9c9d1],[17.45,-9,-Math.PI/2,0x6cc98a]])
+    .forEach(([x,z,ry,c])=>{car(x,z,ry,c);const cg=sc.children[sc.children.length-1];const hz=Math.abs(Math.cos(ry))>.5;carList.push({g:cg,hz,sg:hz?(Math.cos(ry)>0?1:-1):(Math.sin(ry)<0?1:-1),sp:rnd(2.2,3.6),wait:0,ry})});
   const shopNames=['阿財麵店','美美髮廊','康健藥局','小熊補習班','巷口早餐','幸運彩券','老李五金','甜心烘焙'],shopBg=['#E8463A','#2E8A5C','#2F6FB5','#D9824B','#FFD447','#8E4A8F','#4A3A2E','#E57BA1'],shopFg=['#FFFFFF','#FFFFFF','#FFFFFF','#FFFFFF','#4A3A2E','#FFFFFF','#FFD447','#FFFFFF'];
   const awnC=[0xe0574b,0xffffff];
   lots.forEach(({g:lg},i)=>{
@@ -2912,6 +2917,25 @@ function initScene(){
     const hc=[0x3a2a22,0x6b4a2a,0x222222][Math.floor(Math.random()*3)];
     outline(add(new THREE.SphereGeometry(.45,24,16,0,Math.PI*2,0,Math.PI*.5),hc,0,1.08,-.04,g),1.04);
     return{g,dir,sp,wait:0}});
+  {const mkP=(c,sc0,hc,x,z,dir,sp,o)=>{const g=person(c);g.scale.setScalar(sc0);g.position.set(x,0,z);g.rotation.y=dir*Math.PI/2;
+      outline(add(new THREE.SphereGeometry(.45,24,16,0,Math.PI*2,0,Math.PI*.5),hc,0,1.08,-.04,g),1.04);
+      if(o&&o.cap){outline(add(new THREE.SphereGeometry(.46,20,12,0,Math.PI*2,0,Math.PI*.45),0xffd447,0,1.1,0,g),1.04);add(B(.42,.04,.3,.01),0xffd447,0,1.14,.42,g).rotation.x=.12}
+      if(o&&o.pack)add(B(.42,.46,.2,.06),o.pack,0,.5,-.33,g);
+      if(o&&o.skirt){const sk=add(new THREE.CylinderGeometry(.24,.4,.2,18),o.skirt,0,.16,0,g);sk.castShadow=false}
+      return g};
+   const grp=(lead,fl)=>{const ld={g:lead,dir:lead.userData.dir,sp:lead.userData.sp,wait:0};peds.push(ld);const li=peds.length-1;
+      fl.forEach(([g,ox,oz])=>peds.push({g,dir:ld.dir,sp:0,wait:0,follow:{i:li,ox,oz}}))};
+   const U=0x3a2a22,Hc=[0x3a2a22,0x6b4a2a,0x222222];
+   const gm=(lead,dir,sp)=>{lead.userData.dir=dir;lead.userData.sp=sp;return lead};
+   // 小學生（黃帽、書包）
+   grp(gm(mkP(0xffffff,.55,Hc[0],6,7.45,1,.8,{cap:1,pack:0x3a8fd9}),1,.8),[[mkP(0xffffff,.52,Hc[1],6,7.45,1,0,{cap:1,pack:0xe8463a}),-.8,.35],[mkP(0xfff4e6,.5,Hc[2],6,7.45,1,0,{cap:1,pack:0x3fa672}),-1.5,-.3]]);
+   // 國中高中生（深藍制服）
+   grp(gm(mkP(0x2e4a7a,.8,Hc[2],-4,12.55,-1,.95,{pack:0x2b3340}),-1,.95),[[mkP(0x2e4a7a,.78,Hc[0],-4,12.55,-1,0,{pack:0x6a96b2,skirt:0x2e4a7a}),.9,.4]]);
+   grp(gm(mkP(0xe9e4dc,.78,Hc[1],9,-12.55,1,1,{pack:0xe8463a}),1,1),[[mkP(0xe9e4dc,.8,Hc[2],9,-12.55,1,0,{pack:0x2b3340,skirt:0x3a3f4b}),-.9,-.35]]);
+   // 家庭：爸媽牽小孩
+   grp(gm(mkP(0xe9a98a,.85,Hc[0],-5,-7.45,1,.7),1,.7),[[mkP(0xffd447,.5,Hc[1],-5,-7.45,1,0,{cap:1}),-.55,.1],[mkP(0x8fc9ff,.85,Hc[2],-5,-7.45,1,0),-1.1,-.05]]);
+   grp(gm(mkP(0x6cc98a,.85,Hc[1],18,7.45,-1,.65),-1,.65),[[mkP(0xf6a6b2,.5,Hc[2],18,7.45,-1,0,{pack:0xffd447}),.55,.1],[mkP(0xffc46b,.46,Hc[0],18,7.45,-1,0),1.05,-.1],[mkP(0xd7b5f0,.85,Hc[0],18,7.45,-1,0),1.7,0]]);
+  }
   {const hatC=[0xe8463a,0x2e5e8c,0xf2c230,0x3fa672,0xd9824b];
    const acc=(g,k)=>{const t=k%6;
     if(t===0){const cap=add(new THREE.SphereGeometry(.46,20,12,0,Math.PI*2,0,Math.PI*.45),hatC[k%5],0,1.1,0,g);
@@ -3006,7 +3030,7 @@ function initScene(){
    rk0.visible=false;inn.add(rk0);W_rookIn=rk0;
    const rtg=new THREE.Mesh(new THREE.PlaneGeometry(.7,.22),new THREE.MeshBasicMaterial({map:textTex('新人 小新','#8fd0ff','#1b3a5c',256,80),transparent:true}));rtg.position.set(-2.05,2.0,-1.9);rtg.visible=false;inn.add(rtg);W_rookTag=rtg;
    const tg=new THREE.Mesh(new THREE.PlaneGeometry(.78,.24),new THREE.MeshBasicMaterial({map:textTex('店長 老蕭','#FFD447','#7a1f16',256,80),transparent:true}));tg.position.set(2.3,2.1,-2.2);inn.add(tg)}
-  W={sway,waterTex,sparkTex,fpHands:fpH,fpPeds,skyU,skyG,sun,moon,stars,hillM,hillM2,cloudMat,boss,agentParts,mk:{add,outline,M},winMats,train,jib,flags,billMat,bill:{c:billC,tex:billTex,key:''},peds,glows,pools,glassMat,signProp,clouds,inClick:[],scr:{c:scrC,tex:scrTex},view:'follow',camYaw:0,joy:{x:0,y:0},rival,rivalPath:[],rivalWait:2,IX,IZ,winPane,phone,papers,inside:false,call:null,ringT:0,camSnap:true,R,sc,cam,hemi,dl,winMat,bulbMat,agent,leads,visitor,flyers,bans:[ban0,ban1],lots,lotSpots,spots,clickables,blocks,
+  W={cars:sc.userData.cars,sway,waterTex,sparkTex,fpHands:fpH,fpPeds,skyU,skyG,sun,moon,stars,hillM,hillM2,cloudMat,boss,agentParts,mk:{add,outline,M},winMats,train,jib,flags,billMat,bill:{c:billC,tex:billTex,key:''},peds,glows,pools,glassMat,signProp,clouds,inClick:[],scr:{c:scrC,tex:scrTex},view:'follow',camYaw:0,joy:{x:0,y:0},rival,rivalPath:[],rivalWait:2,IX,IZ,winPane,phone,papers,inside:false,call:null,ringT:0,camSnap:true,R,sc,cam,hemi,dl,winMat,bulbMat,agent,leads,visitor,flyers,bans:[ban0,ban1],lots,lotSpots,spots,clickables,blocks,
     path:[],pending:null,acting:null,jumpT:0,h:0,fp:false,keys:{},near:null,saveT:0,lastMin:-1};
 
   W.bossIn=W_bossIn;W.rookIn=W_rookIn;W.rookTag=W_rookTag;W.inClick=[[phone,'phone'],[monitor,'pc'],[screen,'pc']];
@@ -3239,7 +3263,17 @@ function tick(dt,t){
   {const cp=W.cam.position;W.sway.forEach(s=>{s.can.visible=Math.hypot(cp.x-s.x,cp.z-s.z,(cp.y-s.y)*.8)>s.r})}
   {const tr=W.train,u=tr.userData;if(u.stop>0)u.stop-=dt;else{const px=tr.position.x;tr.position.x+=7*dt;
     if(px<5.6&&tr.position.x>=5.6&&!u.st){tr.position.x=5.6;u.stop=3;u.st=true}if(tr.position.x>42){tr.position.x=-42;u.st=false}}}
+  if(W.cars){const ap=ag.position;W.cars.forEach((c,i)=>{const g=c.g,v=c.sp,hz=c.hz,sg=c.sg;
+      let go=!c.wait;
+      {const ahead=hz?(ap.x-g.position.x)*sg:(ap.z-g.position.z)*sg,lat=hz?Math.abs(ap.z-g.position.z):Math.abs(ap.x-g.position.x);if(ahead>.3&&ahead<3.2&&lat<1.1&&!W.inside)go=false}
+      if(c.cx===undefined)c.cx=0;
+      if(go){const d=v*dt*sg;if(hz)g.position.x+=d;else g.position.z+=d;
+        if(hz&&(g.position.x>30||g.position.x<-30))g.position.x=-g.position.x;
+        if(!hz&&(g.position.z>22||g.position.z<-22))g.position.z=-g.position.z;
+        if(!reduced)g.position.y=Math.abs(Math.sin(t*14+i*2))*.012}});}
   W.peds.forEach((pd,i)=>{const g=pd.g;
+    if(pd.follow){const L0=W.peds[pd.follow.i];g.position.x=L0.g.position.x+pd.follow.ox;g.position.z=L0.g.position.z+pd.follow.oz;g.rotation.y=L0.g.rotation.y;
+      if(L0.wait>0){swing(g,false,0);g.position.y=0}else{swing(g,true,t*9+i);g.position.y=reduced?0:Math.abs(Math.sin(t*9+i))*.04}return}
     if(pd.wait>0){pd.wait-=dt;swing(g,false,0);g.position.y=0;return}
     g.position.x+=pd.dir*pd.sp*dt;
     if(g.position.x<-27||g.position.x>27){pd.dir*=-1;g.rotation.y=pd.dir*Math.PI/2;pd.wait=1+Math.random()*2}
